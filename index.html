@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Biblioteca Digital Kwanza — SPA Profissional (50 Livros)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root{--bg:#071022;--panel:#0b1220;--accent:#c59d5f;--muted:#98a4ad}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#071022,#08111a);color:#fff}
+    .app{max-width:1200px;margin:24px auto;padding:18px}
+    .hero{display:flex;gap:18px;align-items:center;padding:28px;border-radius:12px;background:linear-gradient(90deg,rgba(197,157,95,0.06),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04)}
+    .hero h1{margin:0;color:var(--accent);font-size:28px}
+    .hero p{margin:6px 0 0;color:var(--muted)}
+    .btn-primary{background:var(--accent);color:#041025;padding:10px 14px;border-radius:10px;font-weight:700}
+
+    .layout{display:flex;gap:20px;margin-top:18px}
+    .sidebar{width:260px;background:var(--panel);padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+    .menu {display:flex;flex-direction:column;gap:8px}
+    .menu button{background:transparent;border:none;color:var(--muted);padding:10px 8px;text-align:left;border-radius:8px;cursor:pointer}
+    .menu button.active{color:#fff;background:rgba(197,157,95,0.08)}
+
+    .content{flex:1;background:transparent}
+    .section{display:none}
+    .section.active{display:block}
+
+    /* library grid */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);display:flex;flex-direction:column;height:100%}
+    .cover{height:300px;border-radius:6px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center}
+    .cover img{width:100%;height:100%;object-fit:cover;display:block}
+    .meta{padding-top:8px;display:flex;flex-direction:column;gap:6px;flex:1}
+    .title{font-weight:700;font-size:14px}
+    .author{color:var(--muted);font-size:13px}
+    .btns{display:flex;gap:8px;margin-top:auto}
+    .btn{padding:8px 10px;border-radius:8px;font-weight:600;cursor:pointer}
+    .btn.read{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#fff}
+    .btn.buy{background:#0070ba;color:#fff;border:none}
+    .btn.open{background:var(--accent);color:#041025}
+
+    footer{margin-top:20px;color:var(--muted);font-size:13px}
+
+    /* modal */
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;padding:20px;z-index:80}
+    .modal-inner{background:#fff;color:#111;border-radius:12px;max-width:1100px;width:100%;max-height:90vh;overflow:auto;padding:16px;position:relative}
+    .modal-close{position:absolute;right:12px;top:12px;background:#ff6b6b;color:#fff;border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .iframe-reader{width:100%;height:70vh;border:0}
+    .book-meta{display:flex;gap:12px;align-items:center}
+    .book-meta img{width:120px;height:170px;object-fit:cover;border-radius:6px}
+    .info{flex:1}
+    .lang-badge{background:#e5e7eb;color:#111;padding:4px 8px;border-radius:6px;font-weight:700}
+
+    @media (max-width:800px){.layout{flex-direction:column}.sidebar{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hero">
+      <div style="flex:1">
+        <h1>Biblioteca Digital Kwanza</h1>
+        <p>Uma biblioteca SPA profissional com até 50 títulos — leitura integrada no site, multilingue e fluxo de compra via PayPal.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <button class="btn-primary" onclick="goToSection('library')">Ir para a Biblioteca</button>
+        <small style="color:var(--muted)">PayPal: leonardonumatchipepes@gmail.com</small>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav class="menu">
+          <button class="active" data-section="home" onclick="nav(this)">Home</button>
+          <button data-section="library" onclick="nav(this)">Biblioteca</button>
+          <button data-section="tools" onclick="nav(this)">Ferramentas</button>
+          <button data-section="aboutApp" onclick="nav(this)">Sobre o App</button>
+          <button data-section="aboutAuthor" onclick="nav(this)">Sobre o Autor</button>
+          <button data-section="bank" onclick="nav(this)">Dados Bancários</button>
+          <button data-section="help" onclick="nav(this)">Ajuda & Contacto</button>
+        </nav>
+        <div style="margin-top:18px;color:var(--muted)">
+          <strong>Pesquisar</strong>
+          <input id="search" placeholder="Procure por título, autor ou idioma" class="w-full mt-2 p-2 rounded bg-black/10 text-white" oninput="filterBooks()" />
+        </div>
+      </aside>
+
+      <main class="content">
+        <!-- Home -->
+        <section id="home" class="section active">
+          <h2 style="color:var(--accent)">Bem-vindo</h2>
+          <p style="color:var(--muted)">Nossa missão: democratizar o acesso ao conhecimento em várias línguas. Este protótipo demonstra leitura integrada (no modal) de obras de domínio público e um fluxo de compra para download seguro (simulação via PayPal). Para produção, recomenda-se hospedagem das obras no servidor com controle de pagamentos e links temporários.</p>
+        </section>
+
+        <!-- Library -->
+        <section id="library" class="section">
+          <h2 style="color:var(--accent)">Biblioteca — 50 Títulos</h2>
+          <p style="color:var(--muted)">Seleção multilingue: português, inglês, francês, espanhol, latim e outros. Clique em "Ler" para abrir o leitor embutido.</p>
+          <div class="grid" id="bookGrid"></div>
+        </section>
+
+        <!-- Tools -->
+        <section id="tools" class="section">
+          <h2 style="color:var(--accent)">Ferramentas</h2>
+          <ul style="color:var(--muted)">
+            <li>Leitor embutido — tenta carregar conteúdo via iframe (quando permitido).</li>
+            <li>Compra via PayPal (link) — após pagamento confirma e libera EPUB.</li>
+            <li>Admin: painel de uploads para hospedar os textos (recomendado para produção).</li>
+            <li>Proteção de download: links temporários e verificação server-side.</li>
+          </ul>
+        </section>
+
+        <!-- About App -->
+        <section id="aboutApp" class="section">
+          <h2 style="color:var(--accent)">Sobre o App</h2>
+          <p style="color:var(--muted)">App pensado para instituições de ensino e leitores individuais. MVP roda como SPA estática; versão empresarial terá backend para autenticação, pagamentos, DRM e analytics.</p>
+        </section>
+
+        <!-- About Author -->
+        <section id="aboutAuthor" class="section">
+          <h2 style="color:var(--accent)">Sobre o Autor</h2>
+          <p style="color:var(--muted)"><strong>Dr. Tchipepe 😎</strong> — apaixonado por educação, finanças, inovação e acesso ao conhecimento. Este protótipo é idealizado para reduzir a barreira de acesso a bibliografia clássica e contemporânea.</p>
+        </section>
+
+        <!-- Bank data -->
+        <section id="bank" class="section">
+          <h2 style="color:var(--accent)">Dados Bancários (Exemplo)</h2>
+          <p style="color:var(--muted)">Segue um exemplo de dados bancários formatados para doações / pagamentos locais — substitua pelos dados reais da tua conta antes de publicar.</p>
+          <table style="width:100%;color:var(--muted);border-collapse:collapse;margin-top:8px">
+            <tr><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><strong>Banco</strong></td><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)">Banco de Exemplo</td></tr>
+            <tr><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><strong>IBAN</strong></td><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)">AO06 0000 0000 0000 0000 0000</td></tr>
+            <tr><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><strong>Titular</strong></td><td style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)">Dr. Tchipepe</td></tr>
+            <tr><td style="padding:8px"><strong>Observação</strong></td><td style="padding:8px">Use referência: Pagamento Livro — Nome do Leitor</td></tr>
+          </table>
+        </section>
+
+        <!-- Help -->
+        <section id="help" class="section">
+          <h2 style="color:var(--accent)">Ajuda & Contacto</h2>
+          <p style="color:var(--muted)">Email: <a href="mailto:leonardonumatchipepes@gmail.com">leonardonumatchipepes@gmail.com</a> • WhatsApp: +244 9XXXXXXXX • Suporte: suporte@bibliotecadigital.kz (exemplo)</p>
+        </section>
+
+        <footer>
+          <p>Protótipo — use em ambiente de teste. Para produção, implemente backend seguro para pagamentos e hospedagem de arquivos.</p>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div id="modal" class="modal">
+    <div class="modal-inner">
+      <button class="modal-close" onclick="closeModal()">Fechar</button>
+      <div class="book-meta">
+        <img id="modal-cover" src="" alt="capa">
+        <div class="info">
+          <h3 id="modal-title"></h3>
+          <div id="modal-author" style="color:var(--muted)"></div>
+          <div style="margin-top:8px" id="modal-lang"></div>
+        </div>
+      </div>
+      <div id="reader-area" style="margin-top:12px"></div>
+      <div style="margin-top:12px" id="purchase-area"></div>
+    </div>
+  </div>
+
+  <script>
+    // 50 books metadata (multilingual). Many Gutenberg IDs used; some placeholders for non-Gutenberg texts.
+    const books = [
+      {id:1,title:'Alice in Wonderland',author:'Lewis Carroll',lang:'en',cover:'https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg',gutenberg:11,epub:'https://www.gutenberg.org/ebooks/11.epub.images'},
+      {id:2,title:'Frankenstein',author:'Mary Shelley',lang:'en',cover:'https://www.gutenberg.org/cache/epub/84/pg84.cover.medium.jpg',gutenberg:84,epub:'https://www.gutenberg.org/ebooks/84.epub.images'},
+      {id:3,title:'Orgulho e Preconceito (Pride and Prejudice - pt ed.)',author:'Jane Austen',lang:'pt',cover:'https://www.gutenberg.org/cache/epub/1342/pg1342.cover.medium.jpg',gutenberg:1342,epub:'https://www.gutenberg.org/ebooks/1342.epub.images'},
+      {id:4,title:'Moby-Dick',author:'Herman Melville',lang:'en',cover:'https://www.gutenberg.org/cache/epub/2701/pg2701.cover.medium.jpg',gutenberg:2701,epub:'https://www.gutenberg.org/ebooks/2701.epub.images'},
+      {id:5,title:'Crime and Punishment',author:'Fyodor Dostoyevsky',lang:'ru/en',cover:'https://www.gutenberg.org/cache/epub/2554/pg2554.cover.medium.jpg',gutenberg:2554,epub:'https://www.gutenberg.org/ebooks/2554.epub.images'},
+      {id:6,title:'Guerra e Paz (War and Peace)',author:'Leo Tolstoy',lang:'ru/en',cover:'https://www.gutenberg.org/cache/epub/2600/pg2600.cover.medium.jpg',gutenberg:2600,epub:'https://www.gutenberg.org/ebooks/2600.epub.images'},
+      {id:7,title:'O Retrato de Dorian Gray',author:'Oscar Wilde',lang:'en/pt',cover:'https://www.gutenberg.org/cache/epub/174/pg174.cover.medium.jpg',gutenberg:174,epub:'https://www.gutenberg.org/ebooks/174.epub.images'},
+      {id:8,title:'Dom Quixote (Don Quixote)',author:'Miguel de Cervantes',lang:'es/pt',cover:'https://www.gutenberg.org/cache/epub/996/pg996.cover.medium.jpg',gutenberg:996,epub:'https://www.gutenberg.org/ebooks/996.epub.noimages'},
+      {id:9,title:'Oliver Twist',author:'Charles Dickens',lang:'en',cover:'https://www.gutenberg.org/cache/epub/730/pg730.cover.medium.jpg',gutenberg:730,epub:'https://www.gutenberg.org/ebooks/730.epub.noimages'},
+      {id:10,title:'Walden',author:'Henry David Thoreau',lang:'en',cover:'https://www.gutenberg.org/cache/epub/205/pg205.cover.medium.jpg',gutenberg:205,epub:'https://www.gutenberg.org/ebooks/205.epub.noimages'},
+      {id:11,title:'A República (The Republic)',author:'Plato',lang:'gr/pt',cover:'https://via.placeholder.com/200x320?text=Republic',gutenberg:1497,epub:'https://www.gutenberg.org/ebooks/1497.epub.images'},
+      {id:12,title:'A Origem das Espécies (On the Origin of Species)',author:'Charles Darwin',lang:'en',cover:'https://via.placeholder.com/200x320?text=Origin+of+Species',gutenberg:1228,epub:'https://www.gutenberg.org/ebooks/1228.epub.noimages'},
+      {id:13,title:'Meditações (Meditations)',author:'Marcus Aurelius',lang:'la/pt',cover:'https://via.placeholder.com/200x320?text=Meditations',gutenberg:2680,epub:'https://www.gutenberg.org/ebooks/2680.epub.noimages'},
+      {id:14,title:'A Christmas Carol',author:'Charles Dickens',lang:'en',cover:'https://www.gutenberg.org/cache/epub/46/pg46.cover.medium.jpg',gutenberg:46,epub:'https://www.gutenberg.org/ebooks/46.epub.images'},
+      {id:15,title:'A Riqueza das Nações (The Wealth of Nations)',author:'Adam Smith',lang:'en/pt',cover:'https://via.placeholder.com/200x320?text=Wealth+of+Nations',gutenberg:3300,epub:'https://www.gutenberg.org/ebooks/3300.epub.noimages'},
+      {id:16,title:'Leaves of Grass',author:'Walt Whitman',lang:'en',cover:'https://www.gutenberg.org/cache/epub/1322/pg1322.cover.medium.jpg',gutenberg:1322,epub:'https://www.gutenberg.org/ebooks/1322.epub.noimages'},
+      {id:17,title:'The Interpretation of Dreams',author:'Sigmund Freud',lang:'de/en',cover:'https://via.placeholder.com/200x320?text=Interpretation+of+Dreams',gutenberg:15489,epub:'https://www.gutenberg.org/ebooks/15489.epub.noimages'},
+      {id:18,title:'O Príncipe (The Prince)',author:'Niccolò Machiavelli',lang:'it/pt',cover:'https://via.placeholder.com/200x320?text=The+Prince',gutenberg:1232,epub:'https://www.gutenberg.org/ebooks/1232.epub.noimages'},
+      {id:19,title:'A Study in Scarlet',author:'Arthur Conan Doyle',lang:'en',cover:'https://www.gutenberg.org/cache/epub/483/pg483.cover.medium.jpg',gutenberg:483,epub:'https://www.gutenberg.org/ebooks/483.epub.noimages'},
+      {id:20,title:'The Jungle',author:'Upton Sinclair',lang:'en',cover:'https://www.gutenberg.org/cache/epub/140/pg140.cover.medium.jpg',gutenberg:140,epub:'https://www.gutenberg.org/ebooks/140.epub.noimages'},
+      {id:21,title:'Siddhartha',author:'Hermann Hesse',lang:'de/pt',cover:'https://via.placeholder.com/200x320?text=Siddhartha',gutenberg:null,epub:null},
+      {id:22,title:'Ethan Frome',author:'Edith Wharton',lang:'en',cover:'https://via.placeholder.com/200x320?text=Ethan+Frome',gutenberg:null,epub:null},
+      {id:23,title:'A Odisseia (The Odyssey)',author:'Homer',lang:'gr/pt',cover:'https://via.placeholder.com/200x320?text=The+Odyssey',gutenberg:1727,epub:'https://www.gutenberg.org/ebooks/1727.epub.noimages'},
+      {id:24,title:'Cândido (Candide)',author:'Voltaire',lang:'fr/pt',cover:'https://www.gutenberg.org/cache/epub/19942/pg19942.cover.medium.jpg',gutenberg:19942,epub:'https://www.gutenberg.org/ebooks/19942.epub.noimages'},
+      {id:25,title:'A Máquina do Tempo (The Time Machine)',author:'H. G. Wells',lang:'en/pt',cover:'https://www.gutenberg.org/cache/epub/35/pg35.cover.medium.jpg',gutenberg:35,epub:'https://www.gutenberg.org/ebooks/35.epub.images'},
+      {id:26,title:'Beowulf',author:null,lang:'anglo-sax',cover:'https://via.placeholder.com/200x320?text=Beowulf',gutenberg:16328,epub:'https://www.gutenberg.org/ebooks/16328.epub.noimages'},
+      {id:27,title:'The Scarlet Letter',author:'Nathaniel Hawthorne',lang:'en',cover:'https://www.gutenberg.org/cache/epub/33/pg33.cover.medium.jpg',gutenberg:33,epub:'https://www.gutenberg.org/ebooks/33.epub.images'},
+      {id:28,title:'The Call of the Wild',author:'Jack London',lang:'en',cover:'https://www.gutenberg.org/cache/epub/215/pg215.cover.medium.jpg',gutenberg:215,epub:'https://www.gutenberg.org/ebooks/215.epub.images'},
+      {id:29,title:'A Ilha do Doutor Moreau (The Island of Doctor Moreau)',author:'H. G. Wells',lang:'en/pt',cover:'https://www.gutenberg.org/cache/epub/91/pg91.cover.medium.jpg',gutenberg:91,epub:'https://www.gutenberg.org/ebooks/91.epub.images'},
+      {id:30,title:'Textos Religiosos Clássicos',author:null,lang:'var',cover:'https://via.placeholder.com/200x320?text=Religious+Classics',gutenberg:null,epub:null},
+      {id:31,title:'Os Lusíadas (Camões - edição pública)',author:'Luis de Camões',lang:'pt',cover:'https://via.placeholder.com/200x320?text=Os+Lusíadas',gutenberg:null,epub:null},
+      {id:32,title:'Dom Casmurro (Machado de Assis - domínio público?)',author:'Machado de Assis',lang:'pt',cover:'https://via.placeholder.com/200x320?text=Dom+Casmurro',gutenberg:null,epub:null},
+      {id:33,title:'La Divina Commedia (Dante)',author:'Dante Alighieri',lang:'it',cover:'https://via.placeholder.com/200x320?text=Divina+Commedia',gutenberg:null,epub:null},
+      {id:34,title:'Les Misérables (trechos públicos)',author:'Victor Hugo',lang:'fr',cover:'https://via.placeholder.com/200x320?text=Les+Miserables',gutenberg:null,epub:null},
+      {id:35,title:'El Ingenioso Hidalgo Don Quijote de la Mancha (es)',author:'Miguel de Cervantes',lang:'es',cover:'https://www.gutenberg.org/cache/epub/996/pg996.cover.medium.jpg',gutenberg:996,epub:'https://www.gutenberg.org/ebooks/996.epub.noimages'},
+      {id:36,title:'Fábulas de La Fontaine',author:'Jean de La Fontaine',lang:'fr',cover:'https://via.placeholder.com/200x320?text=Fables',gutenberg:null,epub:null},
+      {id:37,title:'Os Sertões (Euclides da Cunha - trecho)',author:'Euclides da Cunha',lang:'pt',cover:'https://via.placeholder.com/200x320?text=Os+Sertoes',gutenberg:null,epub:null},
+      {id:38,title:'Metamorphosis (A Metamorfose)',author:'Franz Kafka',lang:'de',cover:'https://www.gutenberg.org/cache/epub/5200/pg5200.cover.medium.jpg',gutenberg:5200,epub:'https://www.gutenberg.org/ebooks/5200.epub.noimages'},
+      {id:39,title:'The Divine Comedy (English trans.)',author:'Dante (transl.)',lang:'en',cover:'https://via.placeholder.com/200x320?text=Divine+Comedy',gutenberg:null,epub:null},
+      {id:40,title:'A Arte da Guerra (Sun Tzu)',author:'Sun Tzu',lang:'zh/pt',cover:'https://via.placeholder.com/200x320?text=Art+of+War',gutenberg:null,epub:null},
+      {id:41,title:'Como Funciona a Economia (clássicos selecionados)',author:'var',lang:'en/pt',cover:'https://via.placeholder.com/200x320?text=Economy+Classics',gutenberg:null,epub:null},
+      {id:42,title:'História de Portugal (clássicos)',author:'var',lang:'pt',cover:'https://via.placeholder.com/200x320?text=Historia+Portugal',gutenberg:null,epub:null},
+      {id:43,title:'Poemas de Fernando Pessoa (seleção)',author:'Fernando Pessoa',lang:'pt',cover:'https://via.placeholder.com/200x320?text=Fernando+Pessoa',gutenberg:null,epub:null},
+      {id:44,title:'Cien años de soledad (trechos)',author:'Gabriel García Márquez',lang:'es',cover:'https://via.placeholder.com/200x320?text=Cien+Anios',gutenberg:null,epub:null},
+      {id:45,title:'The Iliad',author:'Homer',lang:'gr/pt',cover:'https://via.placeholder.com/200x320?text=The+Iliad',gutenberg:null,epub:null},
+      {id:46,title:'Relatos de Edgar Allan Poe (seleção)',author:'Edgar Allan Poe',lang:'en',cover:'https://via.placeholder.com/200x320?text=Poe+Stories',gutenberg:null,epub:null},
+      {id:47,title:'Manuel de Fisiologia (clássicos)',author:'var',lang:'en/pt',cover:'https://via.placeholder.com/200x320?text=Physiology+Classics',gutenberg:null,epub:null},
+      {id:48,title:'Teatro de Sófocles (seleção)',author:'Sófocles',lang:'gr/pt',cover:'https://via.placeholder.com/200x320?text=Sophocles',gutenberg:null,epub:null},
+      {id:49,title:'Selected Short Stories (Portuguese translations)',author:'var',lang:'pt',cover:'https://via.placeholder.com/200x320?text=Short+Stories+PT',gutenberg:null,epub:null},
+      {id:50,title:'Collection: African Oral Traditions (sample)',author:'var',lang:'pt/eng',cover:'https://via.placeholder.com/200x320?text=African+Oral+Traditions',gutenberg:null,epub:null}
+    ];
+
+    // Insert books into grid
+    const grid = document.getElementById('bookGrid');
+    books.forEach((b,idx)=>{
+      const card = document.createElement('article'); card.className='card';
+      card.innerHTML = `
+        <div class=\"cover\"><img src=\"${b.cover}\" alt=\"capa\"></div>
+        <div class=\"meta\">
+          <div class=\"title\">${b.title}</div>
+          <div class=\"author\">${b.author || ''} • ${b.lang}</div>
+          <div class=\"btns\"> 
+            <button class=\"btn read\" onclick=\"openBook(${idx})\">Ler</button>
+            <a class=\"btn open\" target=\"_blank\" rel=\"noopener\" href=\"${b.gutenberg?('https://www.gutenberg.org/ebooks/'+b.gutenberg):('https://www.gutenberg.org') }\">Abrir</a>
+            <button class=\"btn buy\" onclick=\"startPurchase(${idx})\">Comprar / Baixar</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // Navigation
+    function nav(el){document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));el.classList.add('active');
+      const sec = el.dataset.section; document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+      document.getElementById(sec).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function goToSection(id){document.querySelector('[data-section="'+id+'"]').click(); nav(document.querySelector('[data-section="'+id+'"]'))}
+
+    // Search/filter
+    function filterBooks(){const q=document.getElementById('search').value.toLowerCase();document.querySelectorAll('.card').forEach((c,i)=>{const b=books[i];const match = b.title.toLowerCase().includes(q)|| (b.author||'').toLowerCase().includes(q) || (b.lang||'').toLowerCase().includes(q); c.style.display = match? 'flex':'none';});}
+
+    // Modal / reader
+    const modal = document.getElementById('modal');
+    function openBook(idx){const b=books[idx];document.getElementById('modal-cover').src=b.cover;document.getElementById('modal-title').innerText=b.title;document.getElementById('modal-author').innerText=b.author||'';document.getElementById('modal-lang').innerHTML = '<span class="lang-badge">'+b.lang+'</span>';
+      const readerArea = document.getElementById('reader-area'); readerArea.innerHTML='';
+
+      // inline small works for guaranteed embedded reading (examples)
+      const inlineExamples = {11:`<h3>Excerpt — The Republic (opening)</h3><div class=\"excerpt\">[Texto do domínio público - excerto demonstrativo]</div>`,14:`<pre class=\"excerpt\">Marley was dead: to begin with. There is no doubt whatever about that.</pre>` ,25:`<pre class=\"excerpt\">THE TIME MACHINE by H. G. Wells - Excerpt
+[...reading inside site...]</pre>` };
+      if(inlineExamples[b.gutenberg]){readerArea.innerHTML = inlineExamples[b.gutenberg];}
+      else if(b.gutenberg){
+        // Try embedding Gutenberg HTML file from files/... If blocked, show fallback text and link
+        const iframe = document.createElement('iframe'); iframe.className='iframe-reader';
+        iframe.src = `https://www.gutenberg.org/files/${b.gutenberg}/${b.gutenberg}-h/${b.gutenberg}-h.htm`;
+        iframe.onload = ()=>{}; iframe.onerror = ()=>{readerArea.innerHTML = '<p class="excerpt">Não foi possível carregar o leitor embutido devido a restrições do servidor. Use o botão "Abrir" para ler no Gutenberg ou baixe o EPUB.</p>'};
+        readerArea.appendChild(iframe);
+      } else if(b.epub){
+        readerArea.innerHTML = `<p class=\"excerpt\">Edição disponível para download. Use o botão Comprar/ Baixar para obter o EPUB.</p>`;
+      } else {
+        readerArea.innerHTML = `<p class=\"excerpt\">Texto completo não hospedado neste protótipo. Para uma versão de produção, os textos devem ser hospedados no servidor da plataforma para leitura 100% integrada.</p>`;
+      }
+
+      // Purchase area (PayPal link + confirmation)
+      const purchaseArea = document.getElementById('purchase-area');
+      purchaseArea.innerHTML = `<div style=\"display:flex;justify-content:space-between;align-items:center;gap:12px\"> <div>Preço: <strong>1.000 Kz</strong></div> <div><a class=\"btn open\" target=\"_blank\" href=\"https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=${encodeURIComponent('leonardonumatchipepes@gmail.com')}&amount=1&currency_code=USD&item_name=${encodeURIComponent(b.title)}\">Pagar com PayPal</a> <button class=\"btn read\" onclick=\"confirmPayment(${idx})\">Já paguei — Confirmar</button></div></div><div id=\"dl-area\" style=\"margin-top:10px;display:none\">Link: <a id=\"dl-link\" class=\"btn open\" target=\"_blank\">Baixar EPUB</a></div>`;
+
+      modal.style.display='flex';
+    }
+    function closeModal(){modal.style.display='none';document.getElementById('reader-area').innerHTML='';document.getElementById('purchase-area').innerHTML='';}
+
+    function startPurchase(idx){openBook(idx); window.open(`https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=${encodeURIComponent('leonardonumatchipepes@gmail.com')}&amount=1&currency_code=USD&item_name=${encodeURIComponent(books[idx].title)}`,'_blank');}
+
+    function confirmPayment(idx){const b=books[idx];const dlArea=document.getElementById('dl-area');const dlLink=document.getElementById('dl-link'); if(b.epub){dlLink.href=b.epub;dlLink.innerText='Baixar EPUB';dlArea.style.display='block';alert('Pagamento confirmado (simulação). Link liberado.');} else {alert('Neste protótipo não há EPUB disponível para esse título — em produção hospede o arquivo e libere aqui.');}}
+
+    // close modal on ESC and click outside
+    window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); }); document.getElementById('modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+
+    // initialize: show library when clicked from hero
+    function goToLibrary(){document.querySelector('[data-section="library"]').click();}
+  </script>
+</body>
+</html>
